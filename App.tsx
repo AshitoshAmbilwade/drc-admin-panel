@@ -5,7 +5,9 @@ import { JobTable } from "./components/JobTable";
 import { Card, Button, Input } from "./components/UI";
 import { UserFormModal } from "./components/UserFormModal";
 import { JobFormModal } from "./components/Modals";
-
+import{ApproveUserModal, RejectModal} from "./components/SignupRequests/ApproveUserModal";
+import { SignupRequestsPage } from "./components/SignupRequests/SignupRequestsPage";
+import { updateUserStatus } from "./api/adminUserApi";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -148,6 +150,7 @@ export default function App() {
 
   const [users, setUsers] = useState<User[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
+  
   const [loadingStats, setLoadingStats] = useState(true);
 
   const [jobSearch, setJobSearch] = useState("");
@@ -155,6 +158,8 @@ export default function App() {
   const [jobModalOpen, setJobModalOpen] = useState(false);
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
+const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
 
   /* ================= EXPORT JOBS ================= */
 
@@ -261,6 +266,18 @@ export default function App() {
     doc.save(`jobs_export_${Date.now()}.pdf`);
   };
 
+  /* ================= USER STATUS ACTIONS ================= */
+
+  const handleApprove = (user: User) => {
+  setSelectedUser(user);
+  setIsApproveModalOpen(true);
+};
+
+  const handleReject  = (user: User) => {
+  setSelectedUser(user);
+  setIsRejectModalOpen(true);
+};
+
   /* ================= ADD JOB BUTTON ================= */
 
   const handleAddJob = () => {
@@ -332,16 +349,14 @@ export default function App() {
         {view === "dashboard" && (
           <div className="animate-fadeIn">
             <div className="flex justify-between items-center mb-6">
-            
-                          <h1 className="text-2xl font-bold text-white">
-                            Dashboard Overview
-                          </h1>
-            
-                          <Button onClick={handleCreateInit} icon={<Plus size={16}/>}>
-                            Create User
-                          </Button>
-            
-                        </div>
+              <h1 className="text-2xl font-bold text-white">
+                Dashboard Overview
+              </h1>
+
+              <Button onClick={handleCreateInit} icon={<Plus size={16} />}>
+                Create User
+              </Button>
+            </div>
             {!loadingStats && <DashboardStats users={users} jobs={jobs} />}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -355,28 +370,31 @@ export default function App() {
             </div>
           </div>
         )}
+        {view === "requests" && (
+          <SignupRequestsPage
+            users={users.filter(
+              (u: any) =>
+                u.status === "PENDING" ||
+                u.status === "Pending" ||
+                u.status === UserStatus.PENDING,
+            )}
+            onApprove={handleApprove}
+            onReject={handleReject}
+            onEdit={handleEditInit}
+          />
+        )}
 
-        {view==="users" &&(
-        
-                  <div className="animate-fadeIn">
-        
-                    <div className="flex justify-between items-center mb-6">
-        
-                      <h1 className="text-2xl font-bold text-white">
-                        All Users
-                      </h1>
-        
-                      <Button onClick={handleCreateInit}>
-                        Create User Manually
-                      </Button>
-        
-                    </div>
-        
-                    <UserTable users={users} onEdit={handleEditInit}/>
-        
-                  </div>
-        
-                )}
+        {view === "users" && (
+          <div className="animate-fadeIn">
+            <div className="flex justify-between items-center mb-6">
+              <h1 className="text-2xl font-bold text-white">All Users</h1>
+
+              <Button onClick={handleCreateInit}>Create User Manually</Button>
+            </div>
+
+            <UserTable users={users} onEdit={handleEditInit} />
+          </div>
+        )}
 
         {view === "jobs" && (
           <div className="animate-fadeIn">
@@ -430,17 +448,61 @@ export default function App() {
         )}
       </Layout>
       <UserFormModal
-              open={userModalOpen}
-              user={selectedUser}
-              onClose={()=>setUserModalOpen(false)}
-              onSuccess={loadStats}
-            />
+        open={userModalOpen}
+        user={selectedUser}
+        onClose={() => setUserModalOpen(false)}
+        onSuccess={loadStats}
+      />
       <JobFormModal
         open={jobModalOpen}
         job={null}
         onClose={() => setJobModalOpen(false)}
         onSuccess={loadStats}
       />
+      {/* APPROVE USER MODAL */}
+      <ApproveUserModal
+        isOpen={isApproveModalOpen}
+        onClose={() => setIsApproveModalOpen(false)}
+        onConfirm={async (password: string, isPremium: boolean) => {
+          if (!selectedUser) return;
+
+          await updateUserStatus(
+  (selectedUser as any).userId || (selectedUser as any).user_id,
+  "Approved",
+  password,
+  isPremium
+);
+          setIsApproveModalOpen(false);
+          loadStats();
+        }}
+        user={selectedUser}
+      />
+
+      {/* REJECT USER MODAL */}
+      <RejectModal
+  isOpen={isRejectModalOpen}
+  onClose={() => setIsRejectModalOpen(false)}
+  onConfirm={async (reason: string) => {
+    if (!selectedUser) return;
+
+    const userId =
+      (selectedUser as any).id ||
+      (selectedUser as any).userId ||
+      (selectedUser as any).user_id;
+
+    await updateUserStatus(
+      userId,
+      "Rejected",
+      undefined,
+      undefined,
+      reason
+    );
+
+    setIsRejectModalOpen(false);
+    loadStats();
+  }}
+  user={selectedUser}
+/>   
     </>
   );
 }

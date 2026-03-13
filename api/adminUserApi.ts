@@ -97,7 +97,10 @@ export const updateUser = async (userId: string, data: any) => {
 
 export const updateUserStatus = async (
   userId: string,
-  status: "Approved" | "Rejected"
+  status: "Approved" | "Rejected",
+  password?: string,
+  isPremium?: boolean,
+  reason?: string
 ) => {
 
   if (!userId) {
@@ -105,9 +108,13 @@ export const updateUserStatus = async (
     return;
   }
 
-  const res = await axiosClient.patch(`/admin/user/${userId}`, {
-    status
-  });
+  const payload: any = { status };
+
+  if (password) payload.password = password;
+  if (typeof isPremium === "boolean") payload.isPremium = isPremium;
+  if (reason) payload.reason = reason;
+
+  const res = await axiosClient.patch(`/admin/user/${userId}`, payload);
 
   return res.data;
 };
