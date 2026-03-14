@@ -38,16 +38,22 @@ export const UserFormModal: React.FC<Props> = ({
   };
 
   const [form, setForm] = useState(emptyForm);
-  const [loading, setLoading] = useState(false);
+  const [skills, setSkills] = useState<string[]>([]);
+  const [skillInput, setSkillInput] = useState("");
 
-  /* SHOW PASSWORD STATE */
+  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  /* ================= LOAD USER ================= */
+  /* LOAD USER */
 
   useEffect(() => {
 
     if (user) {
+
+      const userSkills = user.skills ?? [];
+
+      setSkills(userSkills);
+
       setForm({
         name: user.name ?? "",
         email: user.email ?? "",
@@ -57,20 +63,50 @@ export const UserFormModal: React.FC<Props> = ({
         jobType: user.jobType ?? "",
         salary: user.salary ?? "",
         experience: user.experience ?? "",
-        skills: (user.skills ?? []).join(", "),
-        password: user.password ?? "",
+        skills: "",
+        password: (user as any).password ?? "",   // admin can see password
         status: user.status ?? UserStatus.APPROVED,
         isPremium: (user as any).isPremium ?? (user as any).is_premium ?? false
       });
+
     } else {
+
       setForm(emptyForm);
+      setSkills([]);
+
     }
 
   }, [user, open]);
 
   if (!open) return null;
 
-  /* ================= SUBMIT ================= */
+  /* SKILLS HANDLER */
+
+  const handleSkillKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+
+    if (e.key === "," || e.key === "Enter") {
+
+      e.preventDefault();
+
+      const value = skillInput.trim();
+
+      if (!value) return;
+
+      if (!skills.includes(value)) {
+        setSkills([...skills, value]);
+      }
+
+      setSkillInput("");
+
+    }
+
+  };
+
+  const removeSkill = (skill: string) => {
+    setSkills(skills.filter((s) => s !== skill));
+  };
+
+  /* SUBMIT */
 
   const handleSubmit = async (e: React.FormEvent) => {
 
@@ -89,9 +125,7 @@ export const UserFormModal: React.FC<Props> = ({
         jobType: form.jobType,
         salary: form.salary,
         experience: form.experience,
-        skills: form.skills
-          ? form.skills.split(",").map((s) => s.trim())
-          : [],
+        skills: skills,
         password: form.password,
         status: form.status,
         isPremium: form.isPremium
@@ -102,19 +136,22 @@ export const UserFormModal: React.FC<Props> = ({
         const userId = user?.userId || (user as any)?.user_id;
 
         if (!userId) {
-          console.error("❌ Missing userId", user);
+          console.error("Missing userId", user);
           return;
         }
 
         await updateUser(userId, data);
 
-        await updateUser(user.userId, data);
-        console.log("✅ USER UPDATED");
-
       } else {
 
-        await createUser(data);
-        console.log("✅ USER CREATED");
+        await createUser({
+          name: form.name,
+          email: form.email,
+          contactNumber: form.contactNumber,
+          password: form.password,
+          status: form.status,
+          isPremium: form.isPremium
+        });
 
       }
 
@@ -124,7 +161,7 @@ export const UserFormModal: React.FC<Props> = ({
 
     } catch (err) {
 
-      console.error("❌ USER SAVE FAILED", err);
+      console.error("USER SAVE FAILED", err);
 
     } finally {
 
@@ -133,8 +170,6 @@ export const UserFormModal: React.FC<Props> = ({
     }
 
   };
-
-  /* ================= UI ================= */
 
   return (
 
@@ -159,12 +194,15 @@ export const UserFormModal: React.FC<Props> = ({
 
         </div>
 
-        {/* FORM */}
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          autoComplete="off"
+          className="p-6 space-y-4"
+        >
 
           <Input
             label="Full Name"
+            autoComplete="off"
             value={form.name}
             onChange={(e) =>
               setForm({ ...form, name: e.target.value })
@@ -174,6 +212,7 @@ export const UserFormModal: React.FC<Props> = ({
           <Input
             label="Email Address"
             type="email"
+            autoComplete="new-email"
             value={form.email}
             disabled={isEdit}
             onChange={(e) =>
@@ -183,65 +222,103 @@ export const UserFormModal: React.FC<Props> = ({
 
           <Input
             label="Mobile Number"
+            autoComplete="off"
             value={form.contactNumber}
             onChange={(e) =>
               setForm({ ...form, contactNumber: e.target.value })
             }
           />
 
-          <Input
-            label="Job Title"
-            value={form.jobTitle}
-            onChange={(e) =>
-              setForm({ ...form, jobTitle: e.target.value })
-            }
-          />
+          {/* EDIT ONLY FIELDS */}
 
-          <Input
-            label="Job Location"
-            value={form.jobLocation}
-            onChange={(e) =>
-              setForm({ ...form, jobLocation: e.target.value })
-            }
-          />
+          {isEdit && (
+            <>
+              <Input
+                label="Job Title"
+                value={form.jobTitle}
+                onChange={(e) =>
+                  setForm({ ...form, jobTitle: e.target.value })
+                }
+              />
 
-          <Input
-            label="Job Type"
-            value={form.jobType}
-            onChange={(e) =>
-              setForm({ ...form, jobType: e.target.value })
-            }
-          />
+              <Input
+                label="Job Location"
+                value={form.jobLocation}
+                onChange={(e) =>
+                  setForm({ ...form, jobLocation: e.target.value })
+                }
+              />
 
-          <Input
-            label="Salary"
-            value={form.salary}
-            onChange={(e) =>
-              setForm({ ...form, salary: e.target.value })
-            }
-          />
+              <Input
+                label="Job Type"
+                value={form.jobType}
+                onChange={(e) =>
+                  setForm({ ...form, jobType: e.target.value })
+                }
+              />
 
-          <Input
-            label="Experience"
-            value={form.experience}
-            onChange={(e) =>
-              setForm({ ...form, experience: e.target.value })
-            }
-          />
+              <Input
+                label="Salary"
+                value={form.salary}
+                onChange={(e) =>
+                  setForm({ ...form, salary: e.target.value })
+                }
+              />
 
-          <Input
-            label="Skills (comma separated)"
-            value={form.skills}
-            onChange={(e) =>
-              setForm({ ...form, skills: e.target.value })
-            }
-          />
+              <Input
+                label="Experience"
+                value={form.experience}
+                onChange={(e) =>
+                  setForm({ ...form, experience: e.target.value })
+                }
+              />
 
-          {/* PASSWORD FIELD WITH SHOW BUTTON */}
+              {/* SKILLS */}
+
+              <div>
+
+                <label className="text-sm text-slate-400 block mb-1">
+                  Skills
+                </label>
+
+                <div className="flex flex-wrap gap-2 mb-2">
+
+                  {skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="bg-slate-700 px-2 py-1 rounded text-sm flex items-center gap-1"
+                    >
+                      {skill}
+                      <button
+                        type="button"
+                        onClick={() => removeSkill(skill)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+
+                </div>
+
+                <input
+                  value={skillInput}
+                  onChange={(e) => setSkillInput(e.target.value)}
+                  onKeyDown={handleSkillKey}
+                  placeholder="Type skill and press comma"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                />
+
+              </div>
+
+            </>
+          )}
+
+          {/* PASSWORD */}
 
           <div>
+
             <label className="text-sm text-slate-400 mb-1 block">
-              {isEdit ? "Reset Password" : "Password"}
+              Password
             </label>
 
             <div className="relative">
@@ -249,7 +326,7 @@ export const UserFormModal: React.FC<Props> = ({
               <input
                 type={showPassword ? "text" : "password"}
                 value={form.password}
-                placeholder={isEdit ? "Leave blank to keep current" : ""}
+                autoComplete="new-password"
                 onChange={(e) =>
                   setForm({ ...form, password: e.target.value })
                 }
@@ -265,17 +342,16 @@ export const UserFormModal: React.FC<Props> = ({
               </button>
 
             </div>
+
           </div>
 
-          <div className="pt-2">
-            <Toggle
-              label="Premium User Account"
-              checked={form.isPremium}
-              onChange={(checked) =>
-                setForm({ ...form, isPremium: checked })
-              }
-            />
-          </div>
+          <Toggle
+            label="Premium User Account"
+            checked={form.isPremium}
+            onChange={(checked) =>
+              setForm({ ...form, isPremium: checked })
+            }
+          />
 
           {/* FOOTER */}
 

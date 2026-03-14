@@ -97,7 +97,7 @@ export const updateUser = async (userId: string, data: any) => {
 
 export const updateUserStatus = async (
   userId: string,
-  status: "Approved" | "Rejected",
+  status: "Approved" | "Rejected" |"Deactivated" | "Reactivated",
   password?: string,
   isPremium?: boolean,
   reason?: string

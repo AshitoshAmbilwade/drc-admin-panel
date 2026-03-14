@@ -74,11 +74,15 @@ export const UserTable: React.FC<UserTableProps> = ({
 
   /* ================= FINAL DATA ================= */
 
-  const data =
-    users && users.length > 0
-      ? users
-      : internalUsers;
+  const rawData =
+  users && users.length > 0
+    ? users
+    : internalUsers;
 
+/* hide deactivated users from UI */
+const data = rawData.filter(
+  (u) => u.status !== UserStatus.DEACTIVATED
+);
   console.log("TABLE DATA:", data);
 
   /* ================= LOADING ================= */
@@ -103,6 +107,8 @@ export const UserTable: React.FC<UserTableProps> = ({
       </div>
     );
   }
+
+  
 
   /* ================= TABLE ================= */
 

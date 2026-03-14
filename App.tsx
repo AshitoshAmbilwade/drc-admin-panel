@@ -296,6 +296,67 @@ const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
     setUserModalOpen(true);
   };
 
+
+ const handleDeactivate = async (user: User) => {
+
+  const confirmDeactivate = window.confirm(
+    `Are you sure you want to deactivate ${user.name}?`
+  );
+
+  if (!confirmDeactivate) return;
+
+  const id =
+    (user as any).id ||
+    (user as any).userId ||
+    (user as any).user_id;
+
+  await updateUserStatus(id, "Deactivated");
+
+  setUsers(prev =>
+    prev.map(u =>
+      ((u as any).user_id || (u as any).id) === id
+        ? { ...u, status: UserStatus.DEACTIVATED }
+        : u
+    )
+  );
+
+};
+const handleReactivate = async (user: User) => {
+
+  const confirmReactivate = window.confirm(
+    `Are you sure you want to reactivate ${user.name}?`
+  );
+
+  if (!confirmReactivate) return;
+
+  const id =
+    (user as any).id ||
+    (user as any).userId ||
+    (user as any).user_id;
+
+  await updateUserStatus(id, "Approved");
+
+  loadStats();
+};
+
+const handleTogglePremium = async (user: User, value: boolean) => {
+
+  const id =
+    (user as any).id ||
+    (user as any).userId ||
+    (user as any).user_id;
+
+  await updateUserStatus(id, "Approved", undefined, value);
+
+  setUsers(prev =>
+    prev.map(u =>
+      ((u as any).user_id || (u as any).id) === id
+        ? { ...u, isPremium: value }
+        : u
+    )
+  );
+};
+
   /* ================= SAFE RESPONSE NORMALIZER ================= */
 
   const unwrap = (res: any) => {
@@ -392,7 +453,16 @@ const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
               <Button onClick={handleCreateInit}>Create User Manually</Button>
             </div>
 
-            <UserTable users={users} onEdit={handleEditInit} />
+            <UserTable
+  users={users}
+  onApprove={handleApprove}
+  onReject={handleReject}
+  onEdit={handleEditInit}
+  onDeactivate={handleDeactivate}
+  onReactivate={handleReactivate}
+  onTogglePremium={handleTogglePremium}
+  isPendingView={false}
+/>
           </div>
         )}
 
