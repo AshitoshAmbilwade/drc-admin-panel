@@ -26,7 +26,7 @@ export interface Job {
 
   connections?: Connection[];
 
-  createdAt?: string;
+  createdAt?: string | null;
   updatedAt?: string;
 
   isDelete?: boolean;
@@ -57,7 +57,7 @@ export interface User {
   isPremium: boolean;
   status: string;
 
-  createdAt?: string;
+  createdAt?: string | null;
   updatedAt?: string;
 
 }
@@ -97,7 +97,7 @@ export interface AdminJobRow {
 
   keySkills: string[];
 
-  applicationUrl: string;   // ✅ ADD THIS
+  applicationUrl: string;
 
   status: JobStatus;
 
@@ -108,4 +108,6 @@ export interface AdminJobRow {
   resume: string;
 
   remarks: string;
+
+  createdAt?: string | null; // ✅ ADD THIS
 }

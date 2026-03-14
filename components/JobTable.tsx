@@ -16,10 +16,7 @@ import { JobFormModal } from "./Modals";
 
 interface JobTableProps {
   onEdit?: (job: AdminJobRow) => void;
-  onStatusChange?: (
-    job: AdminJobRow,
-    newStatus: JobStatus
-  ) => void;
+  onStatusChange?: (job: AdminJobRow, newStatus: JobStatus) => void;
 }
 
 export const JobTable: React.FC<JobTableProps> = ({
@@ -27,23 +24,70 @@ export const JobTable: React.FC<JobTableProps> = ({
   onStatusChange,
 }) => {
 
+  /* ================= STATE ================= */
+
   const [jobs, setJobs] = useState<AdminJobRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [selectedJob, setSelectedJob] = useState<AdminJobRow | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  /* ================= PAGINATION ================= */
-
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [titleFilter, setTitleFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
+
   const jobsPerPage = 20;
 
-  const totalPages = Math.ceil(jobs.length / jobsPerPage);
+  /* ================= FILTER ================= */
+
+  const filteredJobs = jobs.filter((job) => {
+
+  const titleMatch = titleFilter
+    ? job.jobTitle?.toLowerCase().includes(titleFilter.toLowerCase())
+    : true;
+
+  let dateMatch = true;
+
+  if (dateFilter) {
+
+  if (Array.isArray(job.createdAt)) {
+
+    const jobDate = new Date(
+      job.createdAt[0],
+      job.createdAt[1] - 1,
+      job.createdAt[2]
+    );
+
+    const formatted =
+      jobDate.getFullYear() +
+      "-" +
+      String(jobDate.getMonth() + 1).padStart(2, "0") +
+      "-" +
+      String(jobDate.getDate()).padStart(2, "0");
+
+    dateMatch = formatted === dateFilter;
+
+  } else {
+
+    dateMatch = false;
+
+  }
+
+}
+
+  return titleMatch && dateMatch;
+
+});
+
+  /* ================= PAGINATION ================= */
 
   const indexOfLastJob = currentPage * jobsPerPage;
   const indexOfFirstJob = indexOfLastJob - jobsPerPage;
 
-  const currentJobs = jobs.slice(indexOfFirstJob, indexOfLastJob);
+  const currentJobs = filteredJobs.slice(indexOfFirstJob, indexOfLastJob);
+
+  const totalPages = Math.ceil(filteredJobs.length / jobsPerPage);
 
   /* ================= FETCH JOBS ================= */
 
@@ -52,15 +96,19 @@ export const JobTable: React.FC<JobTableProps> = ({
       setLoading(true);
 
       const res: any = await getAllJobs();
-
       const mappedJobs = mapJobsFromApi(res.jobs);
 
       setJobs(mappedJobs);
+
     } catch (err) {
+
       console.error("Failed to load jobs:", err);
       setJobs([]);
+
     } finally {
+
       setLoading(false);
+
     }
   };
 
@@ -71,52 +119,58 @@ export const JobTable: React.FC<JobTableProps> = ({
   /* ================= EDIT ================= */
 
   const handleEdit = (job: AdminJobRow) => {
+
     setSelectedJob(job);
     setModalOpen(true);
 
     if (onEdit) {
       onEdit(job);
     }
+
   };
 
   const handleUpdate = async (data: Partial<AdminJobRow>) => {
 
-  console.log("📦 DATA RECEIVED IN TABLE:", data);
+    if (!selectedJob) return;
 
-  if (!selectedJob) return;
+    try {
 
-  try {
+      await updateJob(selectedJob.id, data);
 
-    console.log("📡 CALLING UPDATE API FOR ID:", selectedJob.id);
+      setModalOpen(false);
+      fetchJobs();
 
-    await updateJob(selectedJob.id, data);
+    } catch (err) {
 
-    console.log("✅ UPDATE SUCCESS");
+      console.error("Update failed", err);
 
-    setModalOpen(false);
-    fetchJobs();
-
-  } catch (err) {
-    console.error("❌ UPDATE FAILED", err);
-  }
-};
+    }
+  };
 
   /* ================= STATUS COLOR ================= */
 
   const getStatusColor = (status: JobStatus) => {
+
     switch (status) {
+
       case JobStatus.SAVED:
         return "text-slate-400 bg-slate-400/10 border-slate-400/20";
+
       case JobStatus.APPLIED:
         return "text-blue-400 bg-blue-400/10 border-blue-400/20";
+
       case JobStatus.INTERVIEW:
         return "text-yellow-400 bg-yellow-400/10 border-yellow-400/20";
+
       case JobStatus.OFFER:
         return "text-neon-green bg-neon-green/10 border-neon-green/20";
+
       case JobStatus.REJECTED:
         return "text-red-400 bg-red-400/10 border-red-400/20";
+
       default:
         return "text-slate-400 bg-slate-400/10 border-slate-400/20";
+
     }
   };
 
@@ -133,34 +187,87 @@ export const JobTable: React.FC<JobTableProps> = ({
   /* ================= EMPTY ================= */
 
   if (!jobs || jobs.length === 0) {
+
     return (
       <div className="text-center py-20 bg-surface-card rounded-xl border border-slate-800 border-dashed">
+
         <div className="flex justify-center mb-4">
           <Briefcase size={48} className="text-slate-700" />
         </div>
+
         <div className="text-slate-400 font-medium mb-1">
           No jobs found
         </div>
+
         <div className="text-sm text-slate-600">
           No job applications available.
         </div>
+
       </div>
     );
   }
 
-  /* ================= TABLE ================= */
+  /* ================= UI ================= */
 
   return (
     <>
+
+      {/* ================= FILTER BAR ================= */}
+
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+
+        <input
+          type="text"
+          placeholder="Filter by Job Title"
+          value={titleFilter}
+          onChange={(e) => {
+            setTitleFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm"
+        />
+
+        <input
+          type="date"
+          value={dateFilter}
+          onChange={(e) => {
+            setDateFilter(e.target.value);
+            setCurrentPage(1);
+          }}
+          className="px-3 py-2 bg-slate-900 border border-slate-700 rounded text-sm"
+        />
+
+        <button
+          onClick={() => {
+            setTitleFilter("");
+            setDateFilter("");
+            setCurrentPage(1);
+          }}
+          className="px-3 py-2 text-sm bg-slate-800 border border-slate-700 rounded"
+        >
+          Clear
+        </button>
+
+      </div>
+
+
+      {/* ================= TABLE ================= */}
+
       <div className="bg-surface-card border border-slate-800 rounded-xl shadow-sm overflow-hidden">
+
         <div className="overflow-x-auto">
+
           <table className="min-w-full divide-y divide-slate-800">
+
             <thead className="bg-slate-900/50">
+
               <tr>
+
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase">SR</th>
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase">Job Title</th>
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase">Company</th>
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase">Location</th>
+                <th className="px-4 py-3 text-xs text-slate-500 uppercase">Created At</th>
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase">Skills</th>
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase">Website</th>
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase">Status</th>
@@ -169,11 +276,15 @@ export const JobTable: React.FC<JobTableProps> = ({
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase text-center">Resume</th>
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase">Remarks</th>
                 <th className="px-4 py-3 text-xs text-slate-500 uppercase text-right">Edit</th>
+
               </tr>
+
             </thead>
 
             <tbody className="divide-y divide-slate-800">
+
               {currentJobs.map((job, index) => (
+                
                 <tr key={job.id} className="hover:bg-slate-800/30">
 
                   <td className="px-4 py-4 text-xs text-slate-500">
@@ -196,6 +307,23 @@ export const JobTable: React.FC<JobTableProps> = ({
                   <td className="px-4 py-4 text-sm text-slate-400">
                     {job.location}
                   </td>
+
+                <td className="px-4 py-4 text-sm text-slate-400">
+  {Array.isArray(job.createdAt)
+    ? new Date(
+        job.createdAt[0],
+        job.createdAt[1] - 1,
+        job.createdAt[2],
+        job.createdAt[3],
+        job.createdAt[4],
+        job.createdAt[5]
+      ).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "-"}
+</td>
 
                   <td className="px-4 py-4">
                     <div className="flex flex-wrap gap-1">
@@ -282,10 +410,15 @@ export const JobTable: React.FC<JobTableProps> = ({
                   </td>
 
                 </tr>
+
               ))}
+
             </tbody>
+
           </table>
+
         </div>
+
       </div>
 
       {/* ================= PAGINATION ================= */}
@@ -301,6 +434,7 @@ export const JobTable: React.FC<JobTableProps> = ({
         </button>
 
         {Array.from({ length: totalPages }, (_, i) => (
+
           <button
             key={i}
             onClick={() => setCurrentPage(i + 1)}
@@ -312,6 +446,7 @@ export const JobTable: React.FC<JobTableProps> = ({
           >
             {i + 1}
           </button>
+
         ))}
 
         <button

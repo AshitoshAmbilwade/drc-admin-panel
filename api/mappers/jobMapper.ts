@@ -45,8 +45,10 @@ export const mapJobFromApi = (j: any): AdminJobRow => {
     resume: j.resume_path ?? "",
 
     remarks: j.remarks ?? "",
+
+    createdAt: j.created_at ?? null
   };
-};
+}; 
 
 /**
  * Map List

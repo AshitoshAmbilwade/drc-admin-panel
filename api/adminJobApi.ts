@@ -19,7 +19,8 @@ const mapJobToApi = (data: any) => {
     application_url: data.applicationUrl || null,
     insights: data.description || null,
     remarks: data.remarks || null,
-    connections: data.connections || []
+    connections: data.connections || [],
+    createdAt: data.created_at || null
   };
 
   console.log("📡 FINAL PAYLOAD SENT TO BACKEND:", payload);

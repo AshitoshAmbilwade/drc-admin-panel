@@ -148,6 +148,7 @@ export const UserFormModal: React.FC<Props> = ({
           name: form.name,
           email: form.email,
           contactNumber: form.contactNumber,
+          jobTitle: form.jobTitle,   
           password: form.password,
           status: form.status,
           isPremium: form.isPremium
@@ -228,18 +229,19 @@ export const UserFormModal: React.FC<Props> = ({
               setForm({ ...form, contactNumber: e.target.value })
             }
           />
-
-          {/* EDIT ONLY FIELDS */}
-
-          {isEdit && (
-            <>
-              <Input
+          <Input
                 label="Job Title"
                 value={form.jobTitle}
                 onChange={(e) =>
                   setForm({ ...form, jobTitle: e.target.value })
                 }
               />
+
+          {/* EDIT ONLY FIELDS */}
+
+          {isEdit && (
+            <>
+              
 
               <Input
                 label="Job Location"
